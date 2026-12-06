@@ -146,7 +146,6 @@
     <li>Command Line <span class="d">16 parameters, scriptable</span></li>
     <li>Config Files at a Glance <span class="d">Four ini files, one line per meaning</span></li>
     <li>FAQ <span class="d">Numbers do not match, paths unreadable, slow restore…</span></li>
-    <li>Easter Egg and Provenance <span class="d">Hold Ctrl while opening Help</span></li>
     <li>UI Language (Chinese / English) <span class="d">One exe, two languages, restarts after switching</span></li>
   </ol>
 </div>
@@ -664,7 +663,6 @@ GPU 1 · AMD 610M   est. 555 MB / 469 MB      reserved 300 MB    ⚠ over by 386
     <tr><td class="k">--choices</td><td>Print the entries in the “GPU” drop-down and their values.</td></tr>
     <tr><td class="k">--timing</td><td>Refresh timing diagnostics: milliseconds spent per step.</td></tr>
     <tr><td class="k">--guard &lt;process name or PID&gt;</td><td>Test mode: show the critical-process warning only, release nothing.</td></tr>
-    <tr><td class="k">--egg</td><td>Print the origin marker (see Chapter 16).</td></tr>
   </tbody>
 </table>
 
@@ -696,10 +694,6 @@ VRAM(MB)	PID	Type	GPU	Process
   Follow system default (unspecified)                     value=-1 selectable=yes
   GPU 0 · GeForce RTX 5070 Ti Laptop (high performance)   value=2 selectable=yes
   GPU 1 · Radeon 610M (power saving)                      value=1 selectable=yes</pre>
-
-<p><b>VRAMStage.exe --egg</b>　The origin marker:</p>
-<pre>hdhsgzg-451
-the code shop of H</pre>
 
 <div class="box tip">
   <b>Typical use: free VRAM before ComfyUI renders</b>
@@ -777,37 +771,21 @@ D:\software\QQ\QQ.exe</pre>
 <p>Switch the sort to “by name A-Z” and the jumping stops; or rest the mouse pointer on the list (refresh pauses automatically), or tick “Lock list” and update with the “Refresh” button.</p>
 
 <!-- ======================= 16 ======================= -->
-<h2><span class="num">16</span>Easter egg and origin</h2>
-<p class="lead">This release hides an anti-counterfeit easter egg. It is not a feature but an origin marker — someone can copy the code and change the name, and the marker stays inside.</p>
-
-<figure class="w80">
-  <img src="img-en/15-egg.png" alt="Easter egg menu">
-  <figcaption>Figure 16-1　Hold Ctrl and click “Help”, and an extra entry appears at the end of the menu: <code>hdhsgzg-451 ▸ the code shop of H</code></figcaption>
-</figure>
-
-<h3>How to see it</h3>
-<ol>
-  <li><b>In the menu</b>: hold <span class="kbd">Ctrl</span> down and click “Help(&amp;H)” at the top. Below the usual three items (Open manual / Open log / About) an extra entry <code>hdhsgzg-451</code> appears, expanding to <code>the code shop of H</code>; click it for an explanation. Let go of Ctrl and the entry disappears again.</li>
-  <li><b>On the command line</b>: <code>VRAMStage.exe --egg</code>.</li>
-</ol>
-
-<p>Both markers are hard-coded in the source (the <code>Egg</code> class, line 59 of <code>VRAMStage.cs</code>), compiled into the binary and travel with the source. The exact location, and how to use it to check authenticity, are written in <b>“彩蛋说明.txt”</b> in the same folder.</p>
-
-<!-- ======================= 17 ======================= -->
-<h2><span class="num">17</span>Interface language (Chinese / English)</h2>
+<!-- ======================= 16 ======================= -->
+<h2><span class="num">16</span>Interface language (Chinese / English)</h2>
 
 <p>From 3.0.0 the same exe is bilingual; there are not two installers. There are two entry points, with the same effect: the “Language:” line at the very bottom of “Settings” in the lower right, or the menu “View → Interface language / Language”.</p>
 
 <figure class="w80">
   <img src="img-en/17-lang-zh.png" alt="View menu with the Language submenu open">
-  <figcaption>Figure 17-1　View → Interface language / Language: the two choices, the tick marks the one in use</figcaption>
+  <figcaption>Figure 16-1　View → Interface language / Language: the two choices, the tick marks the one in use</figcaption>
 </figure>
 
 <p>Choosing English brings up a single question, “Restart now?”: click <b>Yes</b> and the program closes and starts itself again, with the whole interface in English after about two seconds; click <b>No</b> and nothing switches and the configuration is left unchanged (as if you had not chosen).</p>
 
 <figure class="w80">
   <img src="img-en/18-lang-en.png" alt="English interface">
-  <figcaption>Figure 17-2　English interface: title, menus, column headers, buttons and log all in English; the window title becomes VRAMStage VRAM Scheduler</figcaption>
+  <figcaption>Figure 16-2　English interface: title, menus, column headers, buttons and log all in English; the window title becomes VRAMStage VRAM Scheduler</figcaption>
 </figure>
 
 <h3>How far the English translation goes</h3>
