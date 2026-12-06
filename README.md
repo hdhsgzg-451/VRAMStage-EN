@@ -3,7 +3,7 @@
 > See what every GPU and every process is holding. Free it when you need the room, bring it back with one click.
 > Windows 10/11, a single portable exe, no installer, no registry writes.
 
-**中文版（Chinese version）: [VRAMStage](https://github.com/…) — same exe, Chinese UI and Chinese manual.**
+**中文版（Chinese version）: [VRAMStage](https://github.com/hdhsgzg-451/VRAMStage) — same exe, Chinese UI and Chinese manual.**
 
 ---
 
