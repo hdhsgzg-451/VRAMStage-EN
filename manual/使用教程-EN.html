@@ -1,0 +1,841 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>VRAMStage VRAM Scheduler · User Manual</title>
+<style>
+  @page { size: A4; margin: 17mm 15mm 16mm 15mm; }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; }
+  body {
+    font-family: "Microsoft YaHei", "微软雅黑", "Segoe UI", "PingFang SC", sans-serif;
+    font-size: 10.5pt; line-height: 1.78; color: #23272e;
+    -webkit-print-color-adjust: exact; print-color-adjust: exact;
+  }
+  h1, h2, h3, h4 { font-weight: 700; color: #16202b; line-height: 1.35; }
+  h2 {
+    font-size: 17pt; margin: 0 0 10px 0; padding: 6px 0 8px 12px;
+    border-left: 6px solid #0e7c5a; border-bottom: 1px solid #d8dee6;
+    page-break-before: always; page-break-after: avoid;
+  }
+  h2 .num { color: #0e7c5a; margin-right: 8px; font-family: Consolas, monospace; }
+  h3 { font-size: 12.5pt; margin: 20px 0 6px 0; page-break-after: avoid;
+       border-left: 3px solid #b9c6d3; padding-left: 8px; }
+  h4 { font-size: 11pt; margin: 14px 0 4px 0; color: #33414f; page-break-after: avoid; }
+  p { margin: 7px 0; text-align: justify; }
+  ul, ol { margin: 7px 0 7px 0; padding-left: 22px; }
+  li { margin: 3px 0; }
+  code {
+    font-family: Consolas, "Cascadia Mono", monospace; font-size: 9.5pt;
+    background: #eef2f6; padding: 1px 4px; border-radius: 3px; color: #0b4c73;
+  }
+  a { color: #0b5f9e; text-decoration: none; }
+
+  /* ---------- 封面 ---------- */
+  .cover { height: 258mm; display: flex; flex-direction: column; justify-content: center;
+           page-break-after: always; padding-left: 4mm; }
+  .cover .kicker { font-size: 11pt; letter-spacing: 3px; color: #0e7c5a; font-weight: 700; }
+  .cover h1 { font-size: 40pt; margin: 10px 0 4px 0; letter-spacing: 1px; }
+  .cover .sub { font-size: 15pt; color: #43535f; margin-bottom: 26px; }
+  .cover .bar { width: 72mm; height: 5px; background: #0e7c5a; margin: 18px 0 24px 0; }
+  .cover .meta { font-size: 10pt; color: #5b6a78; line-height: 2; }
+  .cover .meta b { color: #23272e; }
+  .cover .foot { margin-top: 40mm; font-size: 9pt; color: #8b97a3; }
+
+  /* ---------- 目录 ---------- */
+  .toc { page-break-after: always; }
+  .toc h2 { page-break-before: avoid; }
+  .toc ol { list-style: none; padding-left: 0; counter-reset: toc; }
+  .toc li { counter-increment: toc; margin: 6px 0; font-size: 11pt;
+            border-bottom: 1px dotted #ccd5de; padding-bottom: 5px; }
+  .toc li::before { content: counter(toc, decimal) ". "; color: #0e7c5a; font-weight: 700;
+                    font-family: Consolas, monospace; }
+  .toc li span.d { color: #74838f; font-size: 9.5pt; }
+
+  /* ---------- 提示块 ---------- */
+  .box { border-radius: 4px; padding: 9px 12px; margin: 11px 0; page-break-inside: avoid;
+         font-size: 10pt; border-left: 4px solid; }
+  .note { background: #eef6fb; border-color: #2f86c9; }
+  .tip  { background: #eefaf3; border-color: #0e9e6f; }
+  .warn { background: #fdf3ec; border-color: #d9713a; }
+  .box b { display: block; margin-bottom: 2px; }
+
+  /* ---------- 图 ---------- */
+  figure { margin: 13px 0 15px 0; page-break-inside: avoid; }
+  figure img { width: 100%; height: auto; display: block;
+               border: 1px solid #c9d3dc; border-radius: 3px; }
+  figcaption { font-size: 8.8pt; color: #6c7a87; margin-top: 5px; text-align: center; }
+  figure.w80 { width: 80%; margin-left: auto; margin-right: auto; }
+  figure.w62 { width: 62%; margin-left: auto; margin-right: auto; }
+  figure.w50 { width: 50%; margin-left: auto; margin-right: auto; }
+
+  /* 主界面标注 */
+  .shot { position: relative; }
+  .shot img { width: 100%; display: block; border: 1px solid #c9d3dc; border-radius: 3px; }
+  .shot .mk {
+    position: absolute; width: 17px; height: 17px; line-height: 17px; text-align: center;
+    background: #d93b3b; color: #fff; border-radius: 50%; font-size: 10px; font-weight: 700;
+    font-family: Consolas, monospace; transform: translate(-50%, -50%);
+    box-shadow: 0 0 0 2px #fff;
+  }
+
+  /* ---------- 表格 ---------- */
+  table { width: 100%; border-collapse: collapse; margin: 10px 0 12px 0; font-size: 9.6pt;
+          page-break-inside: avoid; }
+  th, td { border: 1px solid #cfd8e1; padding: 5px 7px; vertical-align: top; }
+  th { background: #eef2f6; font-weight: 700; text-align: left; }
+  tbody tr:nth-child(even) td { background: #fafbfc; }
+  td.k { width: 26%; font-weight: 600; white-space: nowrap; }
+
+  /* ---------- 代码/终端 ---------- */
+  pre {
+    font-family: Consolas, "Cascadia Mono", monospace; font-size: 8.7pt; line-height: 1.55;
+    background: #1e242b; color: #dfe6ee; padding: 10px 12px; border-radius: 4px;
+    overflow-x: auto; white-space: pre-wrap; word-break: break-all;
+    page-break-inside: avoid; margin: 10px 0;
+  }
+  pre.light { background: #f4f6f8; color: #23272e; border: 1px solid #d8dee6; }
+  pre .c { color: #7f8c99; }
+
+  .lead { font-size: 10.5pt; color: #3a4b5a; background: #f7f9fb; border: 1px solid #e2e8ee;
+          border-radius: 4px; padding: 10px 13px; margin: 0 0 14px 0; }
+  .kbd { display: inline-block; border: 1px solid #b8c2cc; border-bottom-width: 2px;
+         border-radius: 3px; padding: 0 5px; font-size: 9pt; background: #f6f8fa;
+         font-family: Consolas, monospace; }
+  .tag { display: inline-block; font-size: 8.5pt; padding: 0 6px; border-radius: 8px;
+         background: #e6f2ec; color: #0b6b4f; border: 1px solid #b9dccd; }
+  hr.end { border: 0; border-top: 1px dashed #ccd5de; margin: 18px 0; }
+</style>
+</head>
+<body>
+
+<!-- ======================= 封面 ======================= -->
+<div class="cover">
+  <div class="kicker">V R A M S T A G E</div>
+  <h1>VRAM Scheduler</h1>
+  <div class="sub">User Manual · From reading the UI to freeing up VRAM</div>
+  <div class="bar"></div>
+  <div class="meta">
+    Version: <b>3.0.0 (2026-12-06)</b><br>
+    Platform: <b>Windows 10 / 11 64-bit (.NET Framework 4.x, included with the OS)</b><br>
+    Format: <b>Illustrated guide · A4 PDF</b><br>
+    Screenshots: <b>manual/img-en/ — 18 shots from a real machine, English UI</b>
+  </div>
+  <div class="foot">
+    This guide is generated from 使用教程-EN.html in the same folder.<br>
+    To change the wording, edit that HTML file; images live in img-en/. Re-export the PDF afterwards.
+  </div>
+</div>
+
+<!-- ======================= 目录 ======================= -->
+<div class="toc">
+  <h2>Contents</h2>
+  <ol>
+    <li>Three Minutes to First Use <span class="d">Open it, read three numbers, free VRAM once</span></li>
+    <li>What It Is, What It Does Not Do <span class="d">A correction to the word "staging"</span></li>
+    <li>Installation and Files <span class="d">Portable; which files it creates</span></li>
+    <li>UI Map <span class="d">Six regions, located at a glance</span></li>
+    <li>VRAM Panel <span class="d">Whole-card readings, watch switch, numbering rules</span></li>
+    <li>Process Table <span class="d">Six columns, colors, sorting, "Only", refresh behavior</span></li>
+    <li>What One Process Can Do <span class="d">Release, restore, launch, describe, lock, add to list, whitelist</span></li>
+    <li>Sweep <span class="d">Clear the desktop before starting AI work or a game</span></li>
+    <li>Lists <span class="d">Group like folders; entries stay even when not running</span></li>
+    <li>Auto-optimize <span class="d">Hot migrate / cold migrate / allocation policy</span></li>
+    <li>GPU Assignment <span class="d">Push QQ and Steam onto the iGPU</span></li>
+    <li>GPU Info and Multi-GPU Support <span class="d">What NVIDIA, AMD and Intel cards each report</span></li>
+    <li>Command Line <span class="d">16 parameters, scriptable</span></li>
+    <li>Config Files at a Glance <span class="d">Four ini files, one line per meaning</span></li>
+    <li>FAQ <span class="d">Numbers do not match, paths unreadable, slow restore…</span></li>
+    <li>Easter Egg and Provenance <span class="d">Hold Ctrl while opening Help</span></li>
+    <li>UI Language (Chinese / English) <span class="d">One exe, two languages, restarts after switching</span></li>
+  </ol>
+</div>
+
+<!-- ======================= 1 ======================= -->
+<h2><span class="num">01</span>Three Minutes to First Use</h2>
+<p class="lead">If you only want to use it once right now, this page is enough. Everything after it covers each feature in detail.</p>
+
+<h3>Step 1: Open it</h3>
+<p>Double-click <code>VRAMStage.exe</code>. There is no installation, no registry writes, nothing dropped into system folders. When the window opens it reads the GPUs and processes once; "Last refresh" in the status bar at the bottom right shows the timestamp of that reading.</p>
+
+<h3>Step 2: Read three numbers</h3>
+<p>The "VRAM" panel at the top of the window has three things worth checking every time:</p>
+<ul>
+  <li><b>Title</b>: "GPU 1: AMD Radeon(TM) 610M (465 MB total)" — which card you are looking at, and how large it is in total.</li>
+  <li><b>Used / Available</b>: actual occupancy at this second. Before starting a model that needs 8 GB, check whether Available covers it.</li>
+  <li><b>Progress bar and occupancy</b>: the green bar is the used share. A tag like <span class="tag">21% used</span> is VRAM occupancy, not GPU compute utilization.</li>
+</ul>
+
+<h3>Step 3: Free VRAM once</h3>
+<ol>
+  <li>In the process table in the middle, click the big consumer (for example <code>python.exe</code>, the ComfyUI one).</li>
+  <li>Click "Release selected" on the right. The program asks once; after you confirm, it first lets the app unload its own models, and only ends the process when there is no unload interface.</li>
+  <li>Once "Available" grows, the VRAM has been freed.</li>
+  <li>To pull it back: click "Restore last". It runs the newest <code>.cmd</code> in <code>staging\records\</code>, with the original command line — the same as starting that program again exactly as it was.</li>
+</ol>
+
+<div class="box tip">
+  <b>One honest caveat up front</b>
+  "Move the data in VRAM to disk, then move it back unchanged" is not possible on Windows — CUDA has no such interface, and NVIDIA does not give ordinary processes a VRAM snapshot. This tool does <b>the half that is actually possible</b>: <b>release</b> = let the program unload its models or end the process; <b>restore</b> = load again (measured at 5–15 s). So "staging" here means: <b>release the VRAM + keep a launch command you can bring back with one click</b>.
+</div>
+
+<!-- ======================= 2 ======================= -->
+<h2><span class="num">02</span>What It Is, What It Does Not Do</h2>
+
+<h3>What it is</h3>
+<table>
+  <thead><tr><th style="width:34%">Capability</th><th>Description</th></tr></thead>
+  <tbody>
+    <tr><td class="k">Whole-card VRAM</td><td>Total / used / available / occupancy / temperature, refreshed once per second; switch which card you watch.</td></tr>
+    <tr><td class="k">Per-process usage</td><td>Data comes from the Windows performance counter "GPU Process Memory", so graphics programs also report real numbers, without relying on nvidia-smi.</td></tr>
+    <tr><td class="k">Release VRAM</td><td>One process or all at once. Prefers the program's own unload interface; ends the process only when that is unavailable (with confirmation first).</td></tr>
+    <tr><td class="k">One-click restore</td><td>Every release writes a <code>.cmd</code> restore command (including the original command line); one click brings it back as it was.</td></tr>
+    <tr><td class="k">Sweep</td><td>Before starting AI work or a game, closes non-essential desktop programs in one pass for clean VRAM.</td></tr>
+    <tr><td class="k">Card switching</td><td>Writes Windows' own "graphics preference" so programs such as QQ and Steam land on the iGPU at their next launch.</td></tr>
+    <tr><td class="k">Auto-optimize</td><td>Peak-based planning: move processes off the primary GPU onto another card, with a preview before executing.</td></tr>
+    <tr><td class="k">Lists and locking</td><td>Custom lists (AI tools / games); lock a process so Auto-optimize leaves it alone.</td></tr>
+  </tbody>
+</table>
+
+<h3>What it does not do</h3>
+<ul>
+  <li><b>No VRAM snapshots</b>: there is no such thing as "freezing 8 GB of VRAM data to disk unchanged", and no "bit-level restore".</li>
+  <li><b>No invented numbers</b>: if a value cannot be read, it says so (for example <code>dwm.exe</code> shows "(path not readable)"), rather than passing an estimate off as a measurement.</li>
+  <li><b>No decisions on your behalf</b>: release, sweep and migrate all have a confirmation or a preview; green critical processes get a second warning.</li>
+  <li><b>No other system settings touched</b>: the only place it writes to the system is <code>HKEY_CURRENT_USER\Software\Microsoft\DirectX\UserGpuPreferences</code>, and only when you click "Apply to selected processes".</li>
+</ul>
+
+<!-- ======================= 3 ======================= -->
+<h2><span class="num">03</span>Installation and Files</h2>
+
+<h3>Installing: unzip and run</h3>
+<p>Unzip the archive into any folder (keep special characters out of the path where possible) and double-click <code>VRAMStage.exe</code>. Delete the folder to uninstall; nothing is left behind.</p>
+
+<h3>What appears in the folder after the first run</h3>
+<table>
+  <thead><tr><th style="width:30%">File / folder</th><th>Purpose</th></tr></thead>
+  <tbody>
+    <tr><td class="k">VRAMStage.exe</td><td>Main program, a single file (about 190 KB).</td></tr>
+    <tr><td class="k">config.ini</td><td>UI settings: sorting, lock state, auto threshold, last watched card, Auto-optimize policy and more. Delete it to restore defaults.</td></tr>
+    <tr><td class="k">groups.ini</td><td>Custom lists ("AI tools", "Games" …). Delete it and the lists are gone; the program itself is unaffected.</td></tr>
+    <tr><td class="k">pins.ini</td><td>"Lock to GPU" records; locked processes do not take part in Auto-optimize.</td></tr>
+    <tr><td class="k">whitelist.ini</td><td>Sweep whitelist, one full path per line. You can edit it by hand.</td></tr>
+    <tr><td class="k">staging\records\</td><td>The restore command (<code>.cmd</code>) and metadata (<code>.txt</code>) left by each release.</td></tr>
+    <tr><td class="k">logs\app.log</td><td>Run log; open it directly via "Help → Open log".</td></tr>
+  </tbody>
+</table>
+
+<div class="box note">
+  <b>About antivirus software</b>
+  Since 2.9.5 the false positive from Huorong is avoided (older code contained the process name <code>steam.exe</code>, which tripped Huorong's "Backdoor/Steam" rule, and the exe was deleted as soon as it was unzipped). If a different antivirus still blocks it, add the extracted folder to its trusted zone — the program does not go online, does not write the registry and is not resident.
+</div>
+
+<!-- ======================= 4 ======================= -->
+<h2><span class="num">04</span>UI Map</h2>
+<p class="lead">The window splits into six regions, top to bottom and left to right. The small red circles in the screenshot below mark them.</p>
+
+<figure>
+  <div class="shot">
+    <img src="img-en/01-main.png" alt="主界面">
+    <span class="mk" style="left:4.5%;  top:4.2%;">1</span>
+    <span class="mk" style="left:2.2%;  top:13%;">2</span>
+    <span class="mk" style="left:74%;   top:12.5%;">3</span>
+    <span class="mk" style="left:2.2%;  top:30.5%;">4</span>
+    <span class="mk" style="left:25.5%; top:31.5%;">5</span>
+    <span class="mk" style="left:21%;   top:36%;">6</span>
+    <span class="mk" style="left:80%;   top:30.5%;">7</span>
+    <span class="mk" style="left:80%;   top:52.5%;">8</span>
+    <span class="mk" style="left:80%;   top:67.5%;">9</span>
+    <span class="mk" style="left:2.2%;  top:81%;">10</span>
+    <span class="mk" style="left:2.2%;  top:94%;">11</span>
+  </div>
+  <figcaption>Figure 4-1　Main window overview (2.9.6, real machine: RTX 5070 Ti Laptop + AMD 610M iGPU)</figcaption>
+</figure>
+
+<table>
+  <thead><tr><th style="width:8%">No.</th><th style="width:24%">Region</th><th>In one line</th></tr></thead>
+  <tbody>
+    <tr><td>1</td><td>Menu bar</td><td>File / View / List / GPU / Help. Every button function also lives here.</td></tr>
+    <tr><td>2</td><td>VRAM panel</td><td>Total, used, available, occupancy and progress bar for the current card.</td></tr>
+    <tr><td>3</td><td>Watch dropdown</td><td>Switch to another card. The whole panel's numbers change, not just the title.</td></tr>
+    <tr><td>4</td><td>Left list pane</td><td>All processes / Sweep whitelist / the lists you created.</td></tr>
+    <tr><td>5</td><td>Only filter</td><td>Show only processes on one card (stacks with the left list).</td></tr>
+    <tr><td>6</td><td>Process table</td><td>The main area. Six columns: process, PID, VRAM, type, GPU, path.</td></tr>
+    <tr><td>7</td><td>Action area</td><td>Release selected / Release all / Restore last / Staging folder / Open log / Refresh / Launch process / Sweep.</td></tr>
+    <tr><td>8</td><td>GPU assignment</td><td>Pin to a card, apply to selected processes, Auto-optimize.</td></tr>
+    <tr><td>9</td><td>Settings</td><td>Sort order, lock list, auto mode and threshold.</td></tr>
+    <tr><td>10</td><td>Log</td><td>The last few dozen actions and reading sources; check here first when something goes wrong.</td></tr>
+    <tr><td>11</td><td>Status bar</td><td>Last refresh time, number of staging records and the space they use.</td></tr>
+  </tbody>
+</table>
+
+<!-- ======================= 5 ======================= -->
+<h2><span class="num">05</span>VRAM Panel</h2>
+
+<h3>What the five readings mean</h3>
+<table>
+  <thead><tr><th style="width:22%">Reading</th><th>Meaning and source</th></tr></thead>
+  <tbody>
+    <tr><td class="k">465 MB total</td><td>Physical VRAM capacity of this card. NVIDIA cards report it via nvidia-smi, AMD / Intel via DXGI.</td></tr>
+    <tr><td class="k">Used / Available</td><td>Current usage and remaining headroom for the whole card. From the system "GPU Adapter Memory" counter, the same source as Task Manager.</td></tr>
+    <tr><td class="k">21% used</td><td>Used ÷ total. Note this is <b>VRAM occupancy</b>, not GPU compute utilization.</td></tr>
+    <tr><td class="k">Green bar</td><td>The graphical form of that percentage; the fuller it is, the closer to exhausted.</td></tr>
+    <tr><td class="k">Temperature (NVIDIA)</td><td>Only NVIDIA exposes it. AMD / Intel drivers do not publish this interface, so it never shows for those two — the app is not broken.</td></tr>
+  </tbody>
+</table>
+
+<h3>The "Watch" dropdown: switch cards</h3>
+<p>The "Watch" dropdown at the top right defaults to the card with the most VRAM (the discrete GPU on a laptop). Switching to another card changes <b>the whole panel</b>: title, used, available, occupancy, progress bar and temperature. The choice is stored in <code>watchgpu</code> in <code>config.ini</code>, so the next launch shows the same card.</p>
+
+<h3>GPU numbering: why it differs from Task Manager</h3>
+<div class="box warn">
+  <b>This is the most confusing point</b>
+  VRAMStage numbers cards <b>strictly by VRAM, largest first</b>: GPU 0 is always the largest card (the discrete GPU on a laptop).<br>
+  Windows numbers by enumeration order, and that order changes with drivers and display switching (on a real machine the iGPU came up as GPU 0 after a reboot). Once the numbering shifts, locks and migration budgets no longer match, so this app deliberately does not use it.<br>
+  Bottom line: <b>do not go by number, go by model</b>. The line "GPUs on this machine: GPU 0 = model…  GPU 1 = model…" in the window is the one to trust.
+</div>
+
+<!-- ======================= 6 ======================= -->
+<h2><span class="num">06</span>Process Table</h2>
+
+<h3>What the six columns mean</h3>
+<table>
+  <thead><tr><th style="width:16%">Column</th><th>Meaning</th></tr></thead>
+  <tbody>
+    <tr><td class="k">Process</td><td>Executable file name. Several instances of one program get several rows (multiple python.exe all show up).</td></tr>
+    <tr><td class="k">PID</td><td>Process ID. Used by the <code>--release</code> command-line option.</td></tr>
+    <tr><td class="k">VRAM</td><td>MB held by this process right now. The small triangle in the header marks the current sort column.</td></tr>
+    <tr><td class="k">Type</td><td>Compute / Graphics / System / Not running. On AMD cards and iGPUs, "Compute" is inferred from the process name (python, llama-server, ollama…), for reference only.</td></tr>
+    <tr><td class="k">GPU</td><td>Which card it currently runs on. <code>GPU 0 lock</code> = locked to this card; <code>GPU 1*</code> with an asterisk = already assigned to this card, but the process still runs elsewhere, so it only takes effect at the next launch.</td></tr>
+    <tr><td class="k">Path</td><td>Full path of the exe. Rows showing "(path not readable)" are protected processes (dwm.exe and the like) that Windows will not let us read.</td></tr>
+  </tbody>
+</table>
+
+<h3>Colors</h3>
+<ul>
+  <li><b>Black</b>: ordinary program, safe to release.</li>
+  <li><b>Green</b>: critical process (dwm, csrss, explorer, graphics driver components…). Releasing one first pops up a warning explaining what it does and what happens if you kill it; the default button is Cancel.</li>
+  <li><b>Gray</b>: system process; it holds VRAM but is best left alone.</li>
+  <li><b>Gray italic</b>: a member of your list that is <b>not running</b> right now. PID and VRAM show "—".</li>
+</ul>
+
+<h3>Sorting: two modes, switch any time</h3>
+<figure class="w80">
+  <img src="img-en/11-viewmenu.png" alt="视图菜单">
+  <figcaption>Figure 6-1　View menu: sort by name / sort by VRAM (largest first) / lock refresh</figcaption>
+</figure>
+<ul>
+  <li><b>By name A-Z</b>: row order is fixed, so numbers can change without rows moving — good for reading through the list.</li>
+  <li><b>By VRAM, largest first</b>: see the biggest consumer at a glance; the cost is that rows move as values change.</li>
+  <li>Clicking the "Process" or "VRAM" column header switches too; clicking the same column again toggles ascending / descending. The choice is saved in <code>config.ini</code>.</li>
+</ul>
+
+<h3>"Only": filter by GPU</h3>
+<figure class="w62">
+  <img src="img-en/09-filter.png" alt="只看下拉">
+  <figcaption>Figure 6-2　"Only" dropdown: all GPUs / GPU 0 / GPU 1</figcaption>
+</figure>
+<p>Once selected, only processes whose main usage is on that card remain, and the filter <b>stacks</b> with the left list (all / whitelist / custom). The choice is saved in <code>gpufilter</code>.</p>
+
+<h3>Refresh behavior: why numbers sometimes do not move</h3>
+<div class="box tip">
+  <b>No manual refresh needed</b>
+  The list updates <b>in place</b>: only the numbers change, rows are not rebuilt, so scroll position and the selected row survive.<br>
+  · Hovering the mouse over the list pauses refresh automatically (so you can click safely without rows moving under the cursor)<br>
+  · Ticking "Lock list (stop refresh)" freezes it for longer; the "Refresh" button still forces one reading<br>
+  · "Last refresh" in the status bar is the timestamp of that reading; check it first when numbers look off
+</div>
+
+<h3>Multi-select</h3>
+<ul>
+  <li><span class="kbd">Ctrl</span> + click: add one at a time; <span class="kbd">Shift</span> + click: select a range; <span class="kbd">Ctrl</span> + <span class="kbd">A</span>: select all.</li>
+  <li>Right-clicking a row that is not selected selects it first, so an action never lands on the wrong row.</li>
+  <li>With several rows selected, the "Actions" caption at the top right becomes "Actions (N selected)"; release, add to list, lock and add to whitelist all apply to every selected row.</li>
+</ul>
+
+<!-- ======================= 7 ======================= -->
+<h2><span class="num">07</span>What One Process Can Do</h2>
+<p class="lead">Right-click any row in the process table to get the menu below. Every item also has an equivalent button on the right or entry in the top menu.</p>
+
+<figure class="w80">
+  <img src="img-en/06-context.png" alt="右键菜单">
+  <figcaption>Figure 7-1　Process context menu: Launch this process / What is this process… / Add to list / Lock to GPU / Sweep whitelist / Remove from current list</figcaption>
+</figure>
+
+<h3>① Release (give up VRAM)</h3>
+<p>The "Release selected" button, or "File → Release selected process" at the top. The order is:</p>
+<ol>
+  <li>First try the program's own unload interface (ComfyUI's <code>/free</code>, llama.cpp's <code>/models/unload</code>, Ollama's <code>keep_alive=0</code>). If it unloads cleanly, no process is killed and the program stays alive.</li>
+  <li>Only when the interface is unavailable is the process ended — a confirmation box appears first, stating that unsaved content will be lost.</li>
+  <li>Every release writes a <code>.cmd</code> (with the original command line) and a <code>.txt</code> (metadata) into <code>staging\records\</code>.</li>
+</ol>
+
+<div class="box warn">
+  <b>Green critical processes need a second confirmation</b>
+  Clicking "Release" first shows a warning that spells out what the process is and what killing it does; the default button is <b>"Cancel (recommended)"</b>. It only acts once you click "Release anyway". "Release all" and auto mode skip them entirely, so they are never caught by accident.
+</div>
+
+<h3>② Restore</h3>
+<p>"Restore last" runs the <b>newest</b> <code>.cmd</code> in <code>staging\records\</code>: same exe, same command-line arguments — the same as starting it again exactly as it was. Measured on a 17 GB model, reloading takes about 5–15 s depending on the disk.</p>
+<p>To restore an older record, click "Staging folder": each entry is a <code>.cmd</code> + <code>.txt</code> pair, and double-clicking the <code>.cmd</code> runs it.</p>
+
+<h3>③ Launch a process that is not running</h3>
+<p>A gray italic row is a list member that is currently closed. Double-click it, right-click "Launch this process", or click the "Launch process" button to start it; select several to start them all at once.</p>
+<div class="box note">
+  <b>Launches by exe path only, without the original arguments</b>
+  So programs that need arguments, such as ComfyUI with <code>main.py</code>, still have to be started with their own launch script. 2.5 s after launch the list refreshes once automatically so the new VRAM usage shows up.
+</div>
+
+<h3>④ What is this process</h3>
+<figure class="w80">
+  <img src="img-en/07-desc.png" alt="进程说明">
+  <figcaption>Figure 7-2　Process info box: purpose, vendor, version, launch command line, copyable in one click</figcaption>
+</figure>
+<p>Content is resolved in order of decreasing confidence: built-in system process table → common software table (QQ, Steam, browsers, Python…) → the exe's own version information → a guess from the type → an honest "unknown". "Copy" puts the whole block on the clipboard.</p>
+
+<h3>⑤ Add to list / remove from list</h3>
+<p>"Add to list ▸" puts the selected processes into a custom list (AI tools / games…). Adding to a list does <b>not</b> remove it from the all-processes list; it shows in both. The reverse action is "Remove from current list".</p>
+
+<h3>⑥ Lock to GPU (excluded from Auto-optimize)</h3>
+<p>"Lock to GPU ▸" and pick a card, and Auto-optimize will no longer move this process; the GPU column shows <code>GPU 0 lock</code>. The record lives in <code>pins.ini</code> and survives a restart.</p>
+
+<h3>⑦ Sweep whitelist</h3>
+<p>"Sweep whitelist ▸" adds / removes. Programs on the whitelist are never touched during a sweep. Stored in <code>whitelist.ini</code>, one full path per line, editable by hand.</p>
+
+<h3>The "Actions" buttons on the right</h3>
+<table>
+  <thead><tr><th style="width:24%">Button</th><th>What it does</th></tr></thead>
+  <tbody>
+    <tr><td class="k">Release selected</td><td>Release VRAM for all selected rows (see above).</td></tr>
+    <tr><td class="k">Release all</td><td>Release everything except critical processes; a confirmation appears first and states how many critical processes were skipped.</td></tr>
+    <tr><td class="k">Restore last</td><td>Run the newest restore command.</td></tr>
+    <tr><td class="k">Staging folder</td><td>Open <code>staging</code> and see all release records.</td></tr>
+    <tr><td class="k">Open log</td><td>Open <code>logs\app.log</code>.</td></tr>
+    <tr><td class="k">Refresh</td><td>Force one reading (works even when the list is locked).</td></tr>
+    <tr><td class="k">Launch process</td><td>Start the selected list members that are not running.</td></tr>
+    <tr><td class="k">Sweep…</td><td>Open the sweep preview (next chapter).</td></tr>
+  </tbody>
+</table>
+
+<h3>Top menu reference</h3>
+<figure class="w62">
+  <img src="img-en/10-filemenu.png" alt="文件菜单">
+  <figcaption>Figure 7-3　File menu: Refresh (R) F5 / Release selected processes (U) / Release all (A) / Restore last release (E) / Exit (X)</figcaption>
+</figure>
+
+<h3>The three settings controls (bottom right)</h3>
+<table>
+  <thead><tr><th style="width:34%">Control</th><th>Function</th></tr></thead>
+  <tbody>
+    <tr><td class="k">Sort</td><td>By name A-Z / by VRAM largest first, see chapter 6.</td></tr>
+    <tr><td class="k">Lock list (stop refresh)</td><td>Ticking it freezes the numbers for as long as you like, which suits slow reading; the "Refresh" button still forces one reading.</td></tr>
+    <tr><td class="k">Auto mode + Available VRAM below N MB</td><td>Unattended mode: when available VRAM drops below the threshold, automatically release the largest consumer <b>on the whitelist</b>. The default threshold is 1500 MB.</td></tr>
+  </tbody>
+</table>
+
+<div class="box warn">
+  <b>Review the whitelist before using "Auto mode"</b>
+  It only acts on whitelisted processes (it never touches system processes, nor programs outside the whitelist), but it is <b>automatic</b> — once triggered it will end processes for you.<br>
+  Two preconditions: ① the whitelist really holds programs you are willing to have closed (for example llama-server, your image-generation script); ② do not set the threshold above your everyday usage, or programs get closed the moment they start.<br>
+  If you do not want it to act, clear the "Auto mode" checkbox; nothing else is affected.
+</div>
+
+<!-- ======================= 8 ======================= -->
+<h2><span class="num">08</span>Sweep</h2>
+<p class="lead">Before starting AI work or a game, close the desktop programs you do not need in one pass and free both VRAM and RAM.</p>
+
+<figure class="w80">
+  <img src="img-en/05-sweep.png" alt="清场预览">
+  <figcaption>Figure 8-1　Sweep preview: what will be closed, how much each holds, the total, how many are exempt — nothing happens until you confirm</figcaption>
+</figure>
+
+<h3>After clicking "Sweep…"</h3>
+<p>You get a list first — it does not act immediately:</p>
+<ul>
+  <li>which programs will be closed, how much VRAM each holds, and the total;</li>
+  <li>how many are exempt via the whitelist and how many are critical processes;</li>
+  <li>how each program is handled: <b>terminate directly</b>, or <b>ask it to close politely first, force only if it refuses</b>.</li>
+</ul>
+<p>Click "Sweep" to execute; click "Cancel" and nothing happens.</p>
+
+<h3>What is left alone</h3>
+<table>
+  <thead><tr><th style="width:30%">Target</th><th>Reason</th></tr></thead>
+  <tbody>
+    <tr><td class="k">Green critical processes</td><td>Things in system folders, graphics driver components, explorer, dwm…; closing them ranges from losing a feature to a blue screen.</td></tr>
+    <tr><td class="k">Whitelisted ones</td><td>Your own "do not touch" marks, for example ComfyUI's python.exe.</td></tr>
+    <tr><td class="k">VRAMStage itself</td><td>Close it and the app is gone.</td></tr>
+    <tr><td class="k">No VRAM, no window</td><td>Under 16 MB and no window; closing them achieves nothing.</td></tr>
+  </tbody>
+</table>
+
+<h3>How programs are closed: polite first</h3>
+<p>Programs with a window first receive a "please close" request (the same as clicking their × for you) and get 3 seconds to exit on their own; only those still running — and only if you ticked "Force-close unresponsive programs" — are killed. So most programs save and exit normally.</p>
+
+<h3>Getting things back after a sweep</h3>
+<p>Closed programs produce one batch restore record (<code>records\时间-清场.cmd</code>); "Restore last" starts them all again in one go.</p>
+
+<!-- ======================= 9 ======================= -->
+<h2><span class="num">09</span>Lists</h2>
+<p class="lead">Group the programs you deal with often, like folders. This only affects display, not the release logic.</p>
+
+<figure class="w62">
+  <img src="img-en/12-listmenu.png" alt="列表菜单">
+  <figcaption>Figure 9-1　List menu: new list / rename current list / delete current list</figcaption>
+</figure>
+
+<figure class="w62">
+  <img src="img-en/08-newlist.png" alt="新建列表">
+  <figcaption>Figure 9-2　New list: enter a name (for example "AI tools", "Games")</figcaption>
+</figure>
+
+<h3>What it looks like once created</h3>
+<p>After creation the new list shows up in the left panel under "All processes" and "Sweep whitelist", selected, with its item count in brackets (for example <code>AI work (0)</code>). The header line above the table then reads <code>List "AI work": 0 items</code>, and the log records the creation.</p>
+<p>The list is empty, so it shows 0; next, select the programs to add in "All processes" on the right and use "Add to list ▸". When a list is selected, the count line at the top follows that list (for "All processes" it shows whole-machine stats).</p>
+
+<h3>Rules</h3>
+<ul>
+  <li>Left order is fixed: <b>All processes</b> (always first, cannot be deleted) → <b>Sweep whitelist (N)</b> (built-in view, cannot be renamed or deleted) → the lists you created.</li>
+  <li>Adding to a list does not remove the process from the all-processes list; it shows in both.</li>
+  <li>Members are remembered by "executable name + full path", so they <b>also show when not running</b>: gray italic, PID and VRAM "—", type "Not running".</li>
+  <li>Stored in <code>groups.ini</code>; still there after a restart.</li>
+  <li>Selecting and releasing inside a list behaves exactly as in the all-processes list.</li>
+</ul>
+
+<h3>The built-in "Sweep whitelist (N)" view</h3>
+<p>It lists only whitelisted processes; ones that are not running appear as well (gray italic, type "Not running"), so you can move out anything you no longer want closed. "Remove from current list" in this view removes from the whitelist — it edits the same <code>whitelist.ini</code>.</p>
+
+<!-- ======================= 10 ======================= -->
+
+<h2><span class="num">10</span>Auto-optimize</h2>
+<p class="lead">Move some of the processes on the primary GPU to another card. The window first works out a plan for you to look at; nothing moves until you click Execute.</p>
+
+<figure>
+  <img src="img-en/03-auto.png" alt="Auto-optimize">
+  <figcaption>Figure 10-1　Auto-optimize window: primary GPU / primary reserve / target reserve, two tabs (hot migrate, cold migrate)</figcaption>
+</figure>
+
+<h3>Three parameters</h3>
+<table>
+  <thead><tr><th style="width:22%">Parameter</th><th>Meaning</th></tr></thead>
+  <tbody>
+    <tr><td class="k">Primary GPU</td><td>The card to free up space on (defaults to the one with the most VRAM).</td></tr>
+    <tr><td class="k">Primary reserve</td><td>How many MB on the primary GPU to leave untouched (default 2000). Leave too little and desktop rendering starts to stutter.</td></tr>
+    <tr><td class="k">Target reserve</td><td>How many MB on the target GPU to leave untouched (default 300). With an iGPU of only 465 MB, this value matters a great deal.</td></tr>
+  </tbody>
+</table>
+
+<h3>The basis is the peak, not the instantaneous value</h3>
+<p>The program records one sample per refresh and takes the maximum over the last 3 minutes. Right after launch, sampling covers only a few seconds, so the conclusion is conservative — <b>let it run for a few minutes before executing</b>.</p>
+
+<h3>Three hard rules (not bent just because you want more space)</h3>
+<ol>
+  <li><b>Processes whose path cannot be read never enter the plan</b> (protected processes such as <code>dwm.exe</code>: Windows will not expose their path, so no graphics preference can be set either); this program excludes itself as well. Whether system processes take part is decided by “Allocation policy…”.</li>
+  <li><b>It must fit after the reserve is subtracted</b> — the process's peak, plus another 256 MB of buffer. If it does not fit, the row is marked red as “does not fit”; it is never forced in.</li>
+  <li><b>“Kill and restart” is optional</b> (unchecked by default). Left unchecked, only the setting is written, and the program lands on the new card the next time it starts.</li>
+</ol>
+
+<div class="box note">
+  <b>Why the preview in Figure 10-1 is empty</b>
+  That is a real machine state: the primary card is the discrete GPU, and apart from <code>dwm.exe</code> (path unreadable) it holds no resident programs, so not one of them can be moved. The bottom of the window states the reason outright instead of leaving you to guess at an empty table. Open this window while a large model is running and the table will list the candidate processes.
+</div>
+
+<h3>Hot migrate / cold migrate</h3>
+<table>
+  <thead><tr><th style="width:18%">Tab</th><th>What it does</th><th style="width:26%">When to use it</th></tr></thead>
+  <tbody>
+    <tr><td class="k">Hot migrate</td><td>Kills the process and starts it again, <b>effective immediately</b>. Unsaved work is lost.</td><td>You have a known, restartable service at hand (llama-server, an image-generation script).</td></tr>
+    <tr><td class="k">Cold migrate</td><td>Writes configuration only, <b>leaves running processes alone</b>; effective at the next boot / next start.</td><td>You do not want to interrupt current work and can wait for a restart.</td></tr>
+  </tbody>
+</table>
+<p>The budget on the cold migrate tab is calculated differently from what Task Manager shows: not by current usage, but by how much each card will hold after the next boot — each card's projected usage = the sum of the peaks of all processes assigned to it (by preference if one is set, otherwise the card it sits on now). So a process hot-migrated earlier and not yet restarted is counted on the card it will move to, and is not reserved twice.</p>
+<p>The bottom of the window states this outright and marks any overflow in red:</p>
+<pre class="light">GPU 0 · NVIDIA …   est. 1.42 GB / 11.66 GB   reserved 1.95 GB   free 8.29 GB
+GPU 1 · AMD 610M   est. 555 MB / 469 MB      reserved 300 MB    ⚠ over by 386 MB ← next boot will overflow</pre>
+<p>When you see an overflow, click “Move back to primary GPU”: it reassigns the processes on the overloaded card to the primary GPU (configuration only), and the confirmation box first lists which processes they are.</p>
+
+<h3>Allocation policy…</h3>
+<figure class="w80">
+  <img src="img-en/04-policy.png" alt="Allocation policy">
+  <figcaption>Figure 10-2　Auto-assignment settings: whether system processes take part, which go first, whether system processes are barred from the target GPU</figcaption>
+</figure>
+<table>
+  <thead><tr><th style="width:34%">Option</th><th>Effect</th></tr></thead>
+  <tbody>
+    <tr><td class="k">Allow auto-assignment of system processes</td><td>Unchecked = no system process is touched (the old behaviour, v2.8 and earlier).</td></tr>
+    <tr><td class="k">System processes first</td><td>Move system processes first and keep your own programs on the discrete GPU — that way a sweep can clear the discrete GPU completely.</td></tr>
+    <tr><td class="k">Non-system processes first</td><td>Push your own programs onto the iGPU first, system processes after them.</td></tr>
+    <tr><td class="k">Never assign system processes to the target GPU</td><td>When checked, system processes are left untouched on the card they are on.</td></tr>
+  </tbody>
+</table>
+<p>Order of selection: processes are first grouped by the “who goes first” setting above, then picked within a group by VRAM <b>from smallest to largest</b> — small processes move first so that scattered gaps get used, and one large process that does not fit does not stall the whole run. The three switches are stored in <code>config.ini</code> as <code>autosystem</code> / <code>autosysfirst</code> / <code>autonosystarget</code>.</p>
+<div class="box warn">
+  <b>System processes are only configured in hot migrate, never killed</b>
+  In other words, for system processes hot migrate also means the next boot; only ordinary programs are actually killed and restarted.
+</div>
+
+<!-- ======================= 11 ======================= -->
+<h2><span class="num">11</span>GPU assignment</h2>
+<p class="lead">Pin programs such as QQ, Steam and browsers to the iGPU, leaving the discrete GPU's VRAM for models and games.</p>
+
+<figure class="w62">
+  <img src="img-en/14-gpumenu.png" alt="GPU menu">
+  <figcaption>Figure 11-1　GPU menu: GPU info / Re-read GPU list / Auto-assignment settings / Open Windows graphics settings</figcaption>
+</figure>
+
+<h3>Three steps</h3>
+<ol>
+  <li>Select one or more processes in the process table.</li>
+  <li>In “GPU assignment” on the right, choose “Pin selected processes to:” (Follow system default / GPU 0 · model / GPU 1 · model).</li>
+  <li>Click “Apply to selected processes”.</li>
+</ol>
+
+<h3>What it actually writes</h3>
+<p>It writes Windows' own <b>graphics preference</b>:</p>
+<pre class="light">HKEY_CURRENT_USER\Software\Microsoft\DirectX\UserGpuPreferences</pre>
+<p>That is the entry under “Settings → System → Display → Graphics → Custom settings for applications”. The mapping:</p>
+<table>
+  <thead><tr><th style="width:34%">Selection in the drop-down</th><th>Value written</th></tr></thead>
+  <tbody>
+    <tr><td class="k">Follow system default (unspecified)</td><td>The entry is deleted</td></tr>
+    <tr><td class="k">GPU 0 · model (high performance)</td><td><code>GpuPreference=2</code></td></tr>
+    <tr><td class="k">GPU 1 · model (power saving)</td><td><code>GpuPreference=1</code></td></tr>
+  </tbody>
+</table>
+
+<div class="box warn">
+  <b>Three things that must be spelled out</b>
+  <ol style="margin:4px 0 0 0">
+    <li><b>A running process is not moved on the spot.</b> It must be fully exited and started again (for QQ, exit from the tray, not just close the window). Until then, the GPU column in the process table shows <code>GPU 1*</code> with an asterisk.</li>
+    <li>Windows offers only two preferences, power saving / high performance, <b>not</b> “use GPU number N”. With two cards: power saving = the smaller-VRAM one, high performance = the larger one; with three or more, the middle ones cannot be targeted individually.</li>
+    <li>Programs that pick a card for themselves, games and drivers among them, may not obey this setting; <b>CUDA programs always run on NVIDIA</b> and will not go to the iGPU even with a preference set.</li>
+  </ol>
+</div>
+
+<p>If the preferred card is absent (say the iGPU is disabled in Device Manager), Windows falls back to an available card and the setting itself is not deleted; re-enable the iGPU and the original setting applies again.</p>
+
+<!-- ======================= 12 ======================= -->
+<h2><span class="num">12</span>GPU info and multi-GPU support</h2>
+
+<figure class="w80">
+  <img src="img-en/02-gpuinfo.png" alt="GPU info">
+  <figcaption>Figure 12-1　The “GPU info” window: vendor, capacity, used, utilisation, temperature and LUID laid out for every card</figcaption>
+</figure>
+
+<p>To work out “why is my card not listed” or “where does this number come from”, look at this window (menu “GPUs → GPU info (what this machine reports)…”). Every item states its source.</p>
+
+<h3>What can be read from each vendor</h3>
+<table>
+  <thead><tr><th style="width:16%">Vendor</th><th style="width:30%">Data source</th><th>Readable</th></tr></thead>
+  <tbody>
+    <tr><td class="k">NVIDIA</td><td>nvidia-smi</td><td>VRAM, utilisation, temperature — all accurate.</td></tr>
+    <tr><td class="k">AMD</td><td>DXGI + performance counters</td><td>VRAM accurate; utilisation comes from the Windows “GPU Engine” counters; <b>no temperature</b>.</td></tr>
+    <tr><td class="k">Intel</td><td>DXGI + performance counters</td><td>As above. Some Arc discrete GPU drivers report the capacity as 0; the system “VRAM budget” is used instead and the capacity is marked “estimated”.</td></tr>
+  </tbody>
+</table>
+<p>Only N cards expose temperature — Windows provides no generic GPU temperature interface and the AMD / Intel drivers do not publish one either, so those two vendors' temperature stays blank; nothing is broken. Per-process VRAM figures are vendor-independent and all come from the Windows counters.</p>
+
+<figure class="w62">
+  <img src="img-en/13-about.png" alt="About">
+  <figcaption>Figure 12-2　The “About” window: what the program is, where its data comes from and where GPU assignment is written, all on one page</figcaption>
+</figure>
+
+<!-- ======================= 13 ======================= -->
+<h2><span class="num">13</span>Command line</h2>
+<p class="lead">Every switch is read-only or a one-shot action, so they suit scripts, batch files and shortcuts. Only running with no arguments opens the UI.</p>
+
+<table>
+  <thead><tr><th style="width:34%">Command</th><th>Effect</th></tr></thead>
+  <tbody>
+    <tr><td class="k">--list</td><td>List the GPUs and the usage of every process (table form, see below).</td></tr>
+    <tr><td class="k">--gpu</td><td>Raw readings only: nvidia-smi and DXGI side by side, for diagnosing reading problems.</td></tr>
+    <tr><td class="k">--gpudetails</td><td>Print the text of the “GPU info” window to standard output.</td></tr>
+    <tr><td class="k">--gpudetails-gui</td><td>Open the “GPU info” window directly.</td></tr>
+    <tr><td class="k">--describe &lt;process name or PID&gt;</td><td>Print what this process does.</td></tr>
+    <tr><td class="k">--describe-gui &lt;process name or PID&gt;</td><td>Open the process description dialog.</td></tr>
+    <tr><td class="k">--release &lt;PID&gt;</td><td>Release the given process (hand back its VRAM) and print which method was used.</td></tr>
+    <tr><td class="k">--restore</td><td>Restore the most recent release.</td></tr>
+    <tr><td class="k">--sweep</td><td>Print the sweep list only, execute nothing.</td></tr>
+    <tr><td class="k">--plan [primary GPU] [reserve MB]</td><td>Print the Auto-optimize plan, execute nothing.</td></tr>
+    <tr><td class="k">--over</td><td>Overload advice: which processes should move back to the primary GPU.</td></tr>
+    <tr><td class="k">--forecast [primary reserve] [target reserve]</td><td>Projected usage of each card after a reboot.</td></tr>
+    <tr><td class="k">--pin &lt;process name or PID&gt; &lt;GPU index|-1&gt;</td><td>Pin to a card (-1 = unpin).</td></tr>
+    <tr><td class="k">--setgpu &lt;process name or PID&gt; &lt;0|1|2&gt;</td><td>Write the Windows graphics preference: 0 follow system, 1 power saving, 2 high performance.</td></tr>
+    <tr><td class="k">--choices</td><td>Print the entries in the “GPU” drop-down and their values.</td></tr>
+    <tr><td class="k">--timing</td><td>Refresh timing diagnostics: milliseconds spent per step.</td></tr>
+    <tr><td class="k">--guard &lt;process name or PID&gt;</td><td>Test mode: show the critical-process warning only, release nothing.</td></tr>
+    <tr><td class="k">--egg</td><td>Print the origin marker (see Chapter 16).</td></tr>
+  </tbody>
+</table>
+
+<h3>Sample output (measured on this machine)</h3>
+<p><b>VRAMStage.exe --gpu</b>　The two reading paths side by side:</p>
+<pre>[nvidia-smi]
+  GPU 0: NVIDIA GeForce RTX 5070 Ti Laptop GPU  total 12227 MB / used 392 MB / free 11553 MB / util 0% / 48C
+[DXGI vendor-agnostic]
+  GPU 0: NVIDIA GeForce RTX 5070 Ti Laptop GPU  total 11944 MB / used 396 MB / free 11548 MB  budget 15216 MB  vendor NVIDIA  estimated capacity no  [luid luid_0x00000000_0x0000ee38]
+         util (GPU Engine counters): 0%
+  GPU 1: AMD Radeon(TM) 610M  total 465 MB / used 429 MB / free 36 MB  budget 0 MB  vendor AMD  estimated capacity no  [luid luid_0x00000000_0x0000d451]
+         util (GPU Engine counters): 54%</pre>
+
+<p><b>VRAMStage.exe --list</b>　Whole-card readings plus a per-process table (tab-separated, imports straight into Excel):</p>
+<pre>GPU 0: NVIDIA GeForce RTX 5070 Ti Laptop GPU  total 11944 MB / used 396 MB / free 11548 MB / util 0% / 48C
+GPU 1: AMD Radeon(TM) 610M  total 465 MB / used 428 MB / free 37 MB / util 0% / -1C
+
+VRAM(MB)	PID	Type	GPU	Process
+4	24628	Graphics	GPU 1	AMDRSSrcExt.exe
+5	20716	System	GPU 1	ApplicationFrameHost.exe
+549	2408	System	GPU 0	dwm.exe
+205	6076	System	GPU 1	explorer.exe
+48	23732	Graphics	GPU 1	msedge.exe
+...
+23	3336	Graphics	GPU 1	WindowsTerminal.exe</pre>
+
+<p><b>VRAMStage.exe --choices</b>　The entries in the drop-down:</p>
+<pre>[GPU drop-down list]
+  Follow system default (unspecified)                     value=-1 selectable=yes
+  GPU 0 · GeForce RTX 5070 Ti Laptop (high performance)   value=2 selectable=yes
+  GPU 1 · Radeon 610M (power saving)                      value=1 selectable=yes</pre>
+
+<p><b>VRAMStage.exe --egg</b>　The origin marker:</p>
+<pre>hdhsgzg-451
+the code shop of H</pre>
+
+<div class="box tip">
+  <b>Typical use: free VRAM before ComfyUI renders</b>
+  <pre class="light" style="margin:6px 0 0 0">VRAMStage.exe --release 12345 &amp;&amp; python main.py --listen</pre>
+</div>
+
+<!-- ======================= 14 ======================= -->
+<h2><span class="num">14</span>Configuration files at a glance</h2>
+<p>All of them are plain-text ini files; if you break one, just delete it (the defaults come back). Close the program before editing.</p>
+
+<h3>config.ini</h3>
+<table>
+  <thead><tr><th style="width:26%">Key</th><th style="width:16%">Default</th><th>Meaning</th></tr></thead>
+  <tbody>
+    <tr><td class="k">auto</td><td>0</td><td>Auto-mode switch: release VRAM when free VRAM drops below the threshold.</td></tr>
+    <tr><td class="k">locked</td><td>0</td><td>Lock the list (stop refreshing).</td></tr>
+    <tr><td class="k">threshold</td><td>1500</td><td>Auto-mode threshold, in MB.</td></tr>
+    <tr><td class="k">sort / sortdir</td><td>mem / desc</td><td>Sort field (name / mem) and direction (asc / desc).</td></tr>
+    <tr><td class="k">view</td><td>(empty)</td><td>Which list was shown last.</td></tr>
+    <tr><td class="k">watchgpu</td><td>0</td><td>Which card “watch” refers to.</td></tr>
+    <tr><td class="k">gpufilter</td><td>-1</td><td>“Show only” filter. -1 = all GPUs.</td></tr>
+    <tr><td class="k">primarygpu</td><td>-1</td><td>The Auto-optimize primary card. -1 = pick the largest automatically.</td></tr>
+    <tr><td class="k">primaryreserve</td><td>2000</td><td>Primary reserve in MB.</td></tr>
+    <tr><td class="k">targetreserve</td><td>300</td><td>Target reserve in MB.</td></tr>
+    <tr><td class="k">autosystem</td><td>1</td><td>Allow auto-assignment of system processes.</td></tr>
+    <tr><td class="k">autosysfirst</td><td>1</td><td>System processes first.</td></tr>
+    <tr><td class="k">autonosystarget</td><td>0</td><td>Bar system processes from the target card.</td></tr>
+  </tbody>
+</table>
+
+<h3>groups.ini / pins.ini / whitelist.ini</h3>
+<pre class="light"><span class="c"># groups.ini —— custom list</span>
+[AI Tools]
+llama-server.exe|D:\software\llama.cpp\llama-server.exe
+python.exe|D:\software\comfyUIH3\python_embeded\python.exe
+
+<span class="c"># pins.ini —— pin (excluded from Auto-optimize): GPU index|full path</span>
+0|D:\software\llama.cpp\llama-server.exe
+
+<span class="c"># whitelist.ini —— sweep whitelist, one full path per line</span>
+D:\software\comfyUIH3\python_embeded\python.exe
+D:\software\QQ\QQ.exe</pre>
+
+<!-- ======================= 15 ======================= -->
+<h2><span class="num">15</span>FAQ</h2>
+
+<h4>Q1: Why do these numbers not match Task Manager?</h4>
+<p>Three things may differ, all of them normal: <b>① card numbering</b>: here it follows VRAM from largest to smallest, Task Manager follows enumeration order (see Chapter 5); <b>② what VRAM means</b>: Task Manager counts shared memory alongside “dedicated”, while here only dedicated VRAM is shown; <b>③ the moment in time</b>: “last refresh” in the status bar is the time of this round, so unsynchronised reads differ by a chunk.</p>
+
+<h4>Q2: Why is the path of <code>dwm.exe</code> shown as “(path not readable)”?</h4>
+<p>It is a protected process and Windows does not give out its path. Without a path no graphics preference can be set for it, so Auto-optimize will never move it, and it cannot be added to the custom list or the whitelist either (both are keyed by path).</p>
+
+<h4>Q3: The iGPU has only 465 MB — can anything go there?</h4>
+<p>Very small things, yes. That is why the target reserve defaults to 300 MB — 465 minus 300 leaves only 165 MB to allocate. If you really want the iGPU to take work, lower the target reserve (to 80, say) and move only small processes. Auto-optimize marks “does not fit” in red; it never forces anything in.</p>
+
+<h4>Q4: “Free” did not go up after a release?</h4>
+<p>First check what was released: the VRAM held by system processes (dwm and the like) is needed for desktop rendering and cannot be handed back. Then check which method the log pane names — with “unload interface” the program is still alive and has only unloaded its model, so usage drops noticeably; with “kill process” the process is gone and the VRAM should come back immediately. If the numbers do not move, click “Refresh” once.</p>
+
+<h4>Q5: Restore is slow, or fails?</h4>
+<p>Restore means reloading: a 17 GB model takes about 5–15 seconds, depending on the disk. Common causes of failure: <b>①</b> the restore record holds paths from <b>the machine as it was then</b>, so another machine or a moved folder invalidates it; <b>②</b> the program needs arguments from its original command line, and some programs clean up their own environment variables at start-up; <b>③</b> the target program needs administrator rights. The log pane records the reason.</p>
+
+<h4>Q6: I clicked “Apply to selected processes” — why did nothing move?</h4>
+<p>Windows has no interface for moving a running process to another card. The preference takes effect only at the <b>next start</b>, so the GPU column in the process table first shows <code>GPU 1*</code> with an asterisk. To make it immediate there are only two ways: restart the program yourself, or let “Auto-optimize → hot migrate” kill and restart it for you (unsaved work is lost).</p>
+
+<h4>Q7: Will “Release all” break the system?</h4>
+<p>No. It skips green critical processes automatically and states in the confirmation box how many it skipped. To touch a critical process you have to select it on its own and click “Release”, and you still have to get past that second warning.</p>
+
+<h4>Q8: Antivirus flags it / the exe is gone after unzipping?</h4>
+<p>Since 2.9.5 the Huorong false positive is fixed (the cause is in Chapter 3). If another antivirus still blocks it, add the whole folder to its trusted zone; failing that, confirm the program runs via a command line such as <code>--gpudetails</code>, then check whether it was quarantined.</p>
+
+<h4>Q9: Can I give this tool to someone else?</h4>
+<p>Yes — zip the whole folder and send it; the other person unzips it and double-clicks. Two things to note: their restore-record paths do not apply to you; and on an AMD or iGPU machine the temperature column stays empty (that is normal).</p>
+
+<h4>Q10: The rows in the process table keep jumping around — how do I settle it?</h4>
+<p>Switch the sort to “by name A-Z” and the jumping stops; or rest the mouse pointer on the list (refresh pauses automatically), or tick “Lock list” and update with the “Refresh” button.</p>
+
+<!-- ======================= 16 ======================= -->
+<h2><span class="num">16</span>Easter egg and origin</h2>
+<p class="lead">This release hides an anti-counterfeit easter egg. It is not a feature but an origin marker — someone can copy the code and change the name, and the marker stays inside.</p>
+
+<figure class="w80">
+  <img src="img-en/15-egg.png" alt="Easter egg menu">
+  <figcaption>Figure 16-1　Hold Ctrl and click “Help”, and an extra entry appears at the end of the menu: <code>hdhsgzg-451 ▸ the code shop of H</code></figcaption>
+</figure>
+
+<h3>How to see it</h3>
+<ol>
+  <li><b>In the menu</b>: hold <span class="kbd">Ctrl</span> down and click “Help(&amp;H)” at the top. Below the usual three items (Open manual / Open log / About) an extra entry <code>hdhsgzg-451</code> appears, expanding to <code>the code shop of H</code>; click it for an explanation. Let go of Ctrl and the entry disappears again.</li>
+  <li><b>On the command line</b>: <code>VRAMStage.exe --egg</code>.</li>
+</ol>
+
+<p>Both markers are hard-coded in the source (the <code>Egg</code> class, line 59 of <code>VRAMStage.cs</code>), compiled into the binary and travel with the source. The exact location, and how to use it to check authenticity, are written in <b>“彩蛋说明.txt”</b> in the same folder.</p>
+
+<!-- ======================= 17 ======================= -->
+<h2><span class="num">17</span>Interface language (Chinese / English)</h2>
+
+<p>From 3.0.0 the same exe is bilingual; there are not two installers. There are two entry points, with the same effect: the “Language:” line at the very bottom of “Settings” in the lower right, or the menu “View → Interface language / Language”.</p>
+
+<figure class="w80">
+  <img src="img-en/17-lang-zh.png" alt="View menu with the Language submenu open">
+  <figcaption>Figure 17-1　View → Interface language / Language: the two choices, the tick marks the one in use</figcaption>
+</figure>
+
+<p>Choosing English brings up a single question, “Restart now?”: click <b>Yes</b> and the program closes and starts itself again, with the whole interface in English after about two seconds; click <b>No</b> and nothing switches and the configuration is left unchanged (as if you had not chosen).</p>
+
+<figure class="w80">
+  <img src="img-en/18-lang-en.png" alt="English interface">
+  <figcaption>Figure 17-2　English interface: title, menus, column headers, buttons and log all in English; the window title becomes VRAMStage VRAM Scheduler</figcaption>
+</figure>
+
+<h3>How far the English translation goes</h3>
+<table>
+  <thead><tr><th style="width:26%">Area</th><th>English</th></tr></thead>
+  <tbody>
+    <tr><td class="k">Windows / menus / headers / buttons</td><td>Fully English</td></tr>
+    <tr><td class="k">Dialogs</td><td>Auto-optimize, sweep, GPU info, About and the process description are all English</td></tr>
+    <tr><td class="k">Log and status bar</td><td>Fully English, including dynamic sentences with numbers such as “refresh took 803 ms”</td></tr>
+    <tr><td class="k">Command line</td><td>Fully English (<code>--list</code> / <code>--plan</code> / <code>--sweep</code> …), because it reads the same config.ini</td></tr>
+    <tr><td class="k">File and folder names</td><td><b>Not translated</b>: <code>staging\</code>, <code>logs\</code>, <code>使用说明.txt</code> and <code>显存管理器.ico</code> all keep their original names</td></tr>
+    <tr><td class="k">Process type (system / graphics / compute)</td><td>Displayed as System / Graphics / Compute; internal comparisons still use the original Chinese values, translation happens only at the display layer</td></tr>
+  </tbody>
+</table>
+
+<h3>Where the language is stored</h3>
+<p>config.ini gains one line, <code>lang=zh</code> or <code>lang=en</code>, default zh. Editing it to en in a text editor works just as well — reopen the program afterwards, there is no need to click around in Settings.</p>
+
+<h3>Why switching needs a restart</h3>
+<p>The interface is built control by control in WinForms, and menu, header and dialog strings are already handed out when the controls are created; swapping strings at run time easily leaves a half-Chinese, half-English result. Hence the approach: write the language into the configuration → restart itself → the new process rebuilds the entire interface in the new language, clean and complete, with no dialog left behind.</p>
+
+<p>The translation table lives separately in the source, <code>LangTable.cs</code>, one entry per line as <code>m["中文"] = "English";</code>, 586 entries in all (including dynamic templates such as <code>{0}</code>). If a word reads awkwardly, change that line and recompile — the main code is untouched. Finding gaps is easy too: switch to English and click around, and any sentence still in Chinese is one that never made it into the table.</p>
+
+<hr class="end">
+<p style="font-size:9pt;color:#7a8794;text-align:center;">
+  VRAMStage VRAM Scheduler 3.0.0 · User Guide<br>
+  This PDF is generated from <code>使用教程.html</code> plus <code>img/</code> in the same folder; edit the HTML and re-export, and the images can be replaced separately.
+</p>
+
+</body>
+</html>

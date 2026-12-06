@@ -1,0 +1,121 @@
+VRAMStage 3.0.0 · QuickStart (English)
+======================================
+
+VRAMStage is a portable Windows tool that shows how much VRAM each process is
+using, lets you reclaim it (release / sweep), and puts things back with one click.
+No installer, no registry writes, nothing runs in the background.
+
+This build speaks English and Chinese. The language is a setting, not a separate
+build (see "Language" below).
+
+
+What it really does
+-------------------
+    release  = ask the app to unload its model (ComfyUI /free, llama.cpp unload,
+               Ollama keep_alive=0); if that is not available, end the process.
+    restore  = start it again from a saved .cmd with the original command line
+               (5-15 s for a 17 GB model). There is no bit-level VRAM snapshot;
+               CUDA has no such API and NVIDIA does not offer one.
+
+
+Requirements
+------------
+    Windows 10 / 11, 64-bit, .NET Framework 4.x (ships with Windows).
+    Any GPU: NVIDIA (nvidia-smi, full data incl. temperature), AMD / Intel
+    (DXGI + Windows performance counters, no temperature).
+
+
+First run
+---------
+    1. Unzip anywhere, double-click VRAMStage.exe.
+    2. The window fills in within a second or two: GPU panel on top, process
+       list in the middle, actions on the right, log at the bottom.
+    3. If your antivirus complains (Huorong used to flag older builds), add the
+       folder to its trust list. The program does not go online.
+
+
+Three things you will actually use
+----------------------------------
+    1. Reclaim VRAM
+       Select the big process (e.g. python.exe running ComfyUI) -> "Release
+       selected". It asks first: unload the model, or end the process.
+    2. Bring it back
+       "Restore last" runs the newest command recorded in staging\records\.
+       "Staging folder" shows every record as a .cmd + .txt pair.
+    3. Sweep
+       "Sweep..." lists every non-essential program with its VRAM, lets your
+       whitelist and critical processes through, and only closes what you confirm.
+
+
+GPU numbering
+-------------
+    VRAMStage numbers GPUs by VRAM size, largest first: GPU 0 is always the big
+    one (the discrete GPU on laptops). Windows numbers them by enumeration order,
+    which can change after a reboot, so this tool deliberately does not use it.
+    Read the model name, not the number. The line under the VRAM bar
+    ("This machine: GPU 0 = ... GPU 1 = ...") is the authority.
+
+
+Language
+--------
+    Settings (bottom right) -> "Language:" -> Chinese / English
+    or  View -> Language -> Chinese / English
+
+    It asks whether to restart. Say yes and the app relaunches in the new
+    language (about 2 seconds). Say no and nothing changes (the setting is only
+    written when you accept the restart).
+
+    The choice is stored in config.ini as  lang=zh  or  lang=en, so the command
+    line output (--list, --plan, --sweep, ...) uses the same language as the UI.
+
+
+Command line
+------------
+    VRAMStage.exe --list          both GPUs + every process (tab separated)
+    VRAMStage.exe --gpu           raw readings, nvidia-smi vs DXGI, side by side
+    VRAMStage.exe --release <PID> release one process, prints which method was used
+    VRAMStage.exe --restore       restore the newest record
+    VRAMStage.exe --sweep         print the sweep list, change nothing
+    VRAMStage.exe --plan          print the auto-optimize plan, change nothing
+    VRAMStage.exe --gpudetails    everything the tool can read about your GPUs
+    VRAMStage.exe --choices       what the GPU drop-down will contain
+    VRAMStage.exe --help          (no args = open the window)
+
+    Run them from a console; output is plain text and safe to pipe into a file.
+
+
+Files it creates
+----------------
+    config.ini        sorting, locked list, auto-mode threshold, watched GPU,
+                      auto-optimize reserves, language
+    groups.ini        your custom lists
+    pins.ini          processes pinned to a GPU (excluded from auto-optimize)
+    whitelist.ini     what Sweep must never touch (full paths, one per line)
+    staging\records\  one .cmd + .txt per release, used by "Restore last"
+    logs\app.log      what it did, newest last
+
+    Delete the folder to uninstall.
+
+
+Known limits (so you are not surprised)
+---------------------------------------
+    - "Apply to selected" writes Windows' own per-app GPU preference
+      (HKCU\Software\Microsoft\DirectX\UserGpuPreferences). It applies the next
+      time that program starts; Windows cannot move a running process.
+    - Windows only knows "power saving" and "high performance", not "GPU 1".
+      With two GPUs that maps to small / big. With three or more, the ones in
+      between cannot be targeted.
+    - CUDA programs always run on NVIDIA, whatever preference you set.
+    - Protected processes (dwm.exe and friends) cannot be read for their path,
+      so they are never candidates for migration, lists or whitelists.
+    - Temperature is NVIDIA-only; AMD and Intel drivers do not expose it.
+
+
+More
+----
+    使用说明.txt    the full manual (Chinese, 430+ lines, every feature)
+    彩蛋说明.txt      about the anti-counterfeit marker and `--egg`
+    A PDF tutorial (Chinese, 32 pages, illustrated) is available separately
+    from the author.
+
+The full illustrated manual in English is in this folder: "VRAMStage 使用教程-EN.pdf" (37 pages).

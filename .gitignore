@@ -1,0 +1,15 @@
+# 忽略本机运行状态：这些文件由程序在运行时生成，含本机进程与路径
+config.ini
+groups.ini
+pins.ini
+whitelist.ini
+logs/
+staging/
+dist/
+*.bak-pre-i18n
+*.txt.bak
+o.txt
+e.txt
+
+# 由 Build.cmd 生成
+/VRAMStage.exe
