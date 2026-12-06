@@ -113,9 +113,9 @@ Known limits (so you are not surprised)
 
 More
 ----
-    使用说明.txt    the full manual (Chinese, 430+ lines, every feature)
-    彩蛋说明.txt      about the anti-counterfeit marker and `--egg`
-    A PDF tutorial (Chinese, 32 pages, illustrated) is available separately
-    from the author.
+    使用说明.txt    the full text manual (Chinese, 460+ lines, every feature)
 
-The full illustrated manual in English is in this folder: "VRAMStage 使用教程-EN.pdf" (37 pages).
+Both illustrated manuals ship in this folder:
+    "VRAMStage 使用教程.pdf"     Chinese, 34 pages
+    "VRAMStage 使用教程-EN.pdf"  English, 36 pages
+
